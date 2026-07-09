@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Churn Predictor | Premium Analytics Dashboard</title>
+    <!-- Google Fonts: Plus Jakarta Sans for ultra-modern look -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #0f111a;
+            --bg-surface: rgba(22, 26, 46, 0.6);
+            --bg-card: rgba(28, 34, 58, 0.45);
+            --border-glow: rgba(99, 102, 241, 0.15);
+            --border-glow-focus: rgba(99, 102, 241, 0.4);
+            
+            /* High-fidelity Palette */
+            --color-primary: #6366f1; /* Indigo */
+            --color-primary-glow: rgba(99, 102, 241, 0.35);
+            --color-accent: #06b6d4; /* Cyan */
+            --color-success: #10b981; /* Emerald Green */
+            --color-warning: #f59e0b; /* Amber */
+            --color-danger: #ef4444; /* Rose Red */
+            
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-dark: #64748b;
+            
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(6, 118, 212, 0.08) 0%, transparent 45%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        /* Navigation Bar */
+        header {
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            background: rgba(15, 17, 26, 0.7);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: white;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text span {
+            font-weight: 400;
+            color: var(--text-muted);
+            font-size: 14px;
+            display: block;
+            letter-spacing: 0.5px;
+        }
+
+        .model-badge {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            color: #a5b4fc;
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .model-badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--color-success);
+            box-shadow: 0 0 8px var(--color-success);
+        }
+
+        /* Tabs System */
+        .tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .tab-btn.active {
+            color: white;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        /* Main Container Layout */
+        .dashboard-container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            flex-grow: 1;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Predictor Panel Grid */
+        .grid-predictor {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-predictor {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Glassmorphic Panel Cards */
+        .glass-card {
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.3s;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(99, 102, 241, 0.25);
+        }
+
+        .panel-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 15px;
+        }
+
+        .panel-title span {
+            color: var(--color-primary);
+        }
+
+        /* Form Styling */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-section-title {
+            grid-column: 1 / -1;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--color-accent);
+            margin-top: 10px;
+            margin-bottom: 5px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        label .label-val {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        select, input[type="text"], input[type="number"] {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        select:focus, input:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.15);
+        }
+
+        select option {
+            background-color: #161a2e;
+            color: white;
+        }
+
+        /* Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 99px;
+            outline: none;
+            margin: 10px 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Combined Charges Lock Feature */
+        .charges-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .charges-input-wrapper input {
+            flex-grow: 1;
+        }
+
+        .lock-btn {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+        }
+
+        .lock-btn.unlocked {
+            color: var(--color-accent);
+            border-color: rgba(6, 182, 212, 0.3);
+            background: rgba(6, 182, 212, 0.05);
+        }
+
+        .lock-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Predict Button */
+        .btn-submit {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-primary-glow));
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.25);
+            margin-top: 15px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* Results Panel UI */
+        .results-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 380px;
+            text-align: center;
+        }
+
+        .results-placeholder {
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .placeholder-icon {
+            font-size: 50px;
+            opacity: 0.3;
+        }
+
+        /* Result Visualization Circle */
+        .gauge-container {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin-bottom: 25px;
+        }
+
+        .gauge-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .gauge-track {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 16;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke: var(--color-primary);
+            stroke-width: 16;
+            stroke-linecap: round;
+            stroke-dasharray: 628; /* Circumference of circle (r=100) */
+            stroke-dashoffset: 628;
+            transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.5s ease;
+        }
+
+        .gauge-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .gauge-percentage {
+            font-size: 38px;
+            font-weight: 800;
+            line-height: 1;
+            background: linear-gradient(to right, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gauge-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        /* Risk Badges */
+        .risk-badge {
+            padding: 8px 18px;
+            border-radius: 99px;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        .risk-low {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--color-success);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .risk-medium {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--color-warning);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        .risk-high {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--color-danger);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+
+        .risk-explanation {
+            font-size: 14px;
+            color: var(--text-muted);
+            max-width: 280px;
+            line-height: 1.5;
+        }
+
+        /* Visual Analytics tab details */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 800px) {
+            .gallery-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .gallery-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .gallery-card img {
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            transition: var(--transition-smooth);
+        }
+
+        .gallery-card img:hover {
+            transform: scale(1.02);
+        }
+
+        .gallery-card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .gallery-card-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Loader Animation */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border-left-color: white;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.9; }
+            50% { opacity: 0.6; }
+            100% { opacity: 0.9; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">C</div>
+            <div class="logo-text">
+                ChurnAnalytics
+                <span>Customer Retention Engine</span>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('predictor')">Predictor Model</button>
+            <button class="tab-btn" onclick="switchTab('analytics')">Exploratory Insights</button>
+        </div>
+        
+        <div class="model-badge" id="active-model-badge">
+            Model: Logistic Regression
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        
+        <!-- Tab 1: Predictor Model Dashboard -->
+        <div id="predictor" class="tab-content active">
+            <div class="grid-predictor">
+                
+                <!-- Left panel: Parameter inputs -->
+                <div class="glass-card">
+                    <h2 class="panel-title"><span>1.</span> Customer Parameters</h2>
+                    <form id="churn-form" onsubmit="submitPrediction(event)">
+                        <div class="form-grid">
+                            
+                            <!-- Demographics Section -->
+                            <div class="form-section-title">Demographics</div>
+                            
+                            <div class="form-group">
+                                <label for="Gender">Gender</label>
+                                <select id="Gender" name="Gender">
+                                    <option value="Male">Male</option>
+                                    <option value="Female" selected>Female</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="Age">Age: <span id="age-val" class="label-val">35</span></label>
+                                <input type="range" id="Age" name="Age" min="18" max="80" value="35" oninput="updateSliderVal('Age', 'age-val')">
+                            </div>
+                            
+                            <!-- Account / Service Details -->
+                            <div class="form-section-title">Account Details</div>
+                            
+                            <div class="form-group">
+                                <label for="Tenure">Tenure (months): <span id="tenure-val" class="label-val">12</span></label>
+                                <input type="range" id="Tenure" name="Tenure" min="1" max="72" value="12" oninput="updateSliderVal('Tenure', 'tenure-val'); autoCalcTotalCharges();">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="Contract">Contract Type</label>
+                                <select id="Contract" name="Contract">
+                                    <option value="Month-to-month" selected>Month-to-month</option>
+                                    <option value="One year">One year</option>
+                                    <option value="Two year">Two year</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="InternetService">Internet Service</label>
+                                <select id="InternetService" name="InternetService">
+                                    <option value="DSL">DSL</option>
+                                    <option value="Fiber optic" selected>Fiber optic</option>
+                                    <option value="No">No Internet</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="PaymentMethod">Payment Method</label>
+                                <select id="PaymentMethod" name="PaymentMethod">
+                                    <option value="Electronic check" selected>Electronic check</option>
+                                    <option value="Mailed check">Mailed check</option>
+                                    <option value="Bank transfer">Bank transfer (automatic)</option>
+                                    <option value="Credit card">Credit card (automatic)</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Financial metrics -->
+                            <div class="form-section-title">Billing & Charges ($)</div>
+                            
+                            <div class="form-group">
+                                <label for="MonthlyCharges">Monthly Charges: <span id="monthly-val" class="label-val">75.00</span></label>
+                                <input type="range" id="MonthlyCharges" name="MonthlyCharges" min="19" max="115" step="0.5" value="75" oninput="updateSliderVal('MonthlyCharges', 'monthly-val'); autoCalcTotalCharges();">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="TotalCharges">Total Charges ($)</label>
+                                <div class="charges-input-wrapper">
+                                    <input type="number" id="TotalCharges" name="TotalCharges" value="900" step="0.01" min="0">
+                                    <button type="button" id="lock-btn" class="lock-btn unlocked" onclick="toggleTotalChargesLock()" title="Click to manually edit Total Charges">
+                                        <!-- SVG Lock Icon representing automatic/manual toggle -->
+                                        <svg id="lock-svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                            <!-- open lock path -->
+                                            <path d="M11 1a2 2 0 0 0-2 2v4a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5V3a3 3 0 0 1 6 0v4h-1V3a2 2 0 0 0-2-2z"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                        </div>
+                        
+                        <button type="submit" class="btn-submit" id="submit-btn">
+                            <span id="btn-text">Analyze Churn Risk</span>
+                            <div class="spinner" id="btn-spinner"></div>
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Right panel: Results output -->
+                <div class="glass-card" style="display: flex; flex-direction: column;">
+                    <h2 class="panel-title"><span>2.</span> Predictive Output</h2>
+                    
+                    <div class="results-panel" id="results-display">
+                        <!-- Before analysis state -->
+                        <div class="results-placeholder" id="placeholder-box">
+                            <div class="placeholder-icon">📊</div>
+                            <h3>Awaiting Customer Metrics</h3>
+                            <p style="font-size: 13px; color: var(--text-dark); max-width: 250px; margin-top: 5px;">
+                                Set variables in the parameter panel and click the analysis button to compute churn probability.
+                            </p>
+                        </div>
+                        
+                        <!-- Prediction results state (initially hidden) -->
+                        <div id="results-content" style="display: none; flex-direction: column; align-items: center; width: 100%;">
+                            <div class="gauge-container">
+                                <svg class="gauge-svg" viewBox="0 0 220 220">
+                                    <circle class="gauge-track" cx="110" cy="110" r="100"></circle>
+                                    <circle class="gauge-fill" id="gauge-fill-arc" cx="110" cy="110" r="100"></circle>
+                                </svg>
+                                <div class="gauge-text">
+                                    <span class="gauge-percentage" id="churn-percent-val">0%</span>
+                                    <span class="gauge-label">Churn Risk</span>
+                                </div>
+                            </div>
+                            
+                            <div class="risk-badge" id="risk-rating-badge">Low Risk</div>
+                            
+                            <div class="risk-explanation" id="risk-desc-text">
+                                This customer exhibits typical behaviors of a loyal subscriber with low likelihood of termination.
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+        
+        <!-- Tab 2: Visual Exploratory Analytics Insights -->
+        <div id="analytics" class="tab-content">
+            <div class="glass-card">
+                <h2 class="panel-title"><span>📈</span> Exploratory Data Analysis & Statistics</h2>
+                <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 30px; max-width: 800px; line-height: 1.6;">
+                    These charts represent analysis generated from our database of 1,000 customers. By running `eda.py`, we identified visual trends that direct our machine learning predictions, highlighting how contract length, charges, and tenure directly correspond to customer loyalty.
+                </p>
+                
+                <div class="gallery-grid">
+                    
+                    <div class="gallery-card">
+                        <div class="gallery-card-title">
+                            Churn Rate Breakdown
+                            <span style="font-size: 12px; color: var(--color-primary);">churn_distribution.png</span>
+                        </div>
+                        <img src="/visualizations/churn_distribution.png" alt="Churn Distribution">
+                        <div class="gallery-card-desc">
+                            Demonstrates the baseline balance of stayers vs. churners. An approx 47.5% churn distribution indicates a highly balanced set optimized for model training.
+                        </div>
+                    </div>
+                    
+                    <div class="gallery-card">
+                        <div class="gallery-card-title">
+                            Categorical Churn Correlations
+                            <span style="font-size: 12px; color: var(--color-accent);">churn_by_categories.png</span>
+                        </div>
+                        <img src="/visualizations/churn_by_categories.png" alt="Churn by Categories">
+                        <div class="gallery-card-desc">
+                            Validates that <strong>Month-to-month</strong> contracts and <strong>Fiber optic</strong> connections are major positive predictors of high churn risk.
+                        </div>
+                    </div>
+                    
+                    <div class="gallery-card">
+                        <div class="gallery-card-title">
+                            Numerical Features vs Churn
+                            <span style="font-size: 12px; color: var(--color-warning);">numerical_features_by_churn.png</span>
+                        </div>
+                        <img src="/visualizations/numerical_features_by_churn.png" alt="Numerical Features">
+                        <div class="gallery-card-desc">
+                            Boxplots showing that short tenure (left center) and high monthly bills (right boxplot) display clean splits, making them strong indicators of potential attrition.
+                        </div>
+                    </div>
+                    
+                    <div class="gallery-card">
+                        <div class="gallery-card-title">
+                            Feature Correlation Heatmap
+                            <span style="font-size: 12px; color: var(--color-danger);">correlation_matrix.png</span>
+                        </div>
+                        <img src="/visualizations/correlation_matrix.png" alt="Correlation Matrix">
+                        <div class="gallery-card-desc">
+                            Exhibits the linear relationships between numeric inputs. Tenure shows a strong negative correlation (-0.68) with churn, indicating that longer-standing customers are highly stable.
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        let isTotalChargesLocked = false;
+        
+        function updateSliderVal(sliderId, valDisplayId) {
+            const val = document.getElementById(sliderId).value;
+            if (sliderId === 'MonthlyCharges') {
+                document.getElementById(valDisplayId).innerText = parseFloat(val).toFixed(2);
+            } else {
+                document.getElementById(valDisplayId).innerText = val;
+            }
+        }
+        
+        // Auto-calculate TotalCharges based on Tenure * MonthlyCharges if unlocked
+        function autoCalcTotalCharges() {
+            if (!isTotalChargesLocked) {
+                const tenure = parseInt(document.getElementById("Tenure").value);
+                const monthly = parseFloat(document.getElementById("MonthlyCharges").value);
+                const computedTotal = (tenure * monthly).toFixed(2);
+                document.getElementById("TotalCharges").value = computedTotal;
+            }
+        }
+        
+        function toggleTotalChargesLock() {
+            isTotalChargesLocked = !isTotalChargesLocked;
+            const btn = document.getElementById("lock-btn");
+            const input = document.getElementById("TotalCharges");
+            const svg = document.getElementById("lock-svg");
+            
+            if (isTotalChargesLocked) {
+                btn.classList.remove("unlocked");
+                input.removeAttribute("readonly");
+                btn.title = "Total Charges is manual. Click to auto-calculate.";
+                
+                // SVG locked closed icon
+                svg.innerHTML = `<path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>`;
+            } else {
+                btn.classList.add("unlocked");
+                input.setAttribute("readonly", "true");
+                btn.title = "Total Charges is automatic. Click to manual override.";
+                
+                // SVG lock open icon
+                svg.innerHTML = `<path d="M11 1a2 2 0 0 0-2 2v4a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5V3a3 3 0 0 1 6 0v4h-1V3a2 2 0 0 0-2-2z"/>`;
+                
+                autoCalcTotalCharges();
+            }
+        }
+        
+        // Setup initial locked/unlocked state
+        window.addEventListener("DOMContentLoaded", () => {
+            const input = document.getElementById("TotalCharges");
+            input.setAttribute("readonly", "true");
+            autoCalcTotalCharges();
+        });
+        
+        function switchTab(tabId) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+            document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+            
+            document.getElementById(tabId).classList.add("active");
+            
+            // Highlight button
+            const activeBtn = Array.from(document.querySelectorAll(".tab-btn"))
+                                   .find(btn => btn.getAttribute("onclick").includes(tabId));
+            if (activeBtn) activeBtn.classList.add("active");
+        }
+        
+        function submitPrediction(e) {
+            e.preventDefault();
+            
+            // UI elements
+            const btnText = document.getElementById("btn-text");
+            const spinner = document.getElementById("btn-spinner");
+            const submitBtn = document.getElementById("submit-btn");
+            
+            // Show Loading
+            btnText.style.display = "none";
+            spinner.style.display = "block";
+            submitBtn.disabled = true;
+            
+            // Gather inputs
+            const payload = {
+                Gender: document.getElementById("Gender").value,
+                Age: document.getElementById("Age").value,
+                Tenure: document.getElementById("Tenure").value,
+                InternetService: document.getElementById("InternetService").value,
+                Contract: document.getElementById("Contract").value,
+                PaymentMethod: document.getElementById("PaymentMethod").value,
+                MonthlyCharges: document.getElementById("MonthlyCharges").value,
+                TotalCharges: document.getElementById("TotalCharges").value
+            };
+            
+            fetch("/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                // Hide Loading
+                btnText.style.display = "block";
+                spinner.style.display = "none";
+                submitBtn.disabled = false;
+                
+                if (data.success) {
+                    showResults(data);
+                } else {
+                    alert("Prediction error: " + data.error);
+                }
+            })
+            .catch(err => {
+                btnText.style.display = "block";
+                spinner.style.display = "none";
+                submitBtn.disabled = false;
+                alert("Error connecting to prediction server.");
+            });
+        }
+        
+        function showResults(data) {
+            document.getElementById("placeholder-box").style.display = "none";
+            const resultsContent = document.getElementById("results-content");
+            resultsContent.style.display = "flex";
+            
+            const prob = data.churn_probability;
+            
+            // Animate percentage text
+            let current = 0;
+            const duration = 800; // ms
+            const interval = 15; // ms
+            const step = prob / (duration / interval);
+            
+            const textTimer = setInterval(() => {
+                current += step;
+                if (current >= prob) {
+                    current = prob;
+                    clearInterval(textTimer);
+                }
+                document.getElementById("churn-percent-val").innerText = current.toFixed(1) + "%";
+            }, interval);
+            
+            // Animate gauge arc
+            const circle = document.getElementById("gauge-fill-arc");
+            const circumference = 628;
+            const offset = circumference - (prob / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+            
+            // Update active model badge if returned
+            if (data.best_model_name) {
+                document.getElementById("active-model-badge").innerText = "Model: " + data.best_model_name;
+            }
+            
+            // Categorize risk levels
+            const badge = document.getElementById("risk-rating-badge");
+            const desc = document.getElementById("risk-desc-text");
+            
+            badge.className = "risk-badge"; // Reset classes
+            
+            if (prob < 30) {
+                badge.innerText = "Low Risk";
+                badge.classList.add("risk-low");
+                desc.innerText = "This customer shows stable usage patterns, longer contract longevity, and a low likelihood of cancellation.";
+                circle.style.stroke = "var(--color-success)";
+            } else if (prob < 60) {
+                badge.innerText = "Medium Risk";
+                badge.classList.add("risk-medium");
+                desc.innerText = "Moderate signs of risk are present (e.g. higher charges or shorter tenure). Review engagement or offer small promotions.";
+                circle.style.stroke = "var(--color-warning)";
+            } else {
+                badge.innerText = "High Risk";
+                badge.classList.add("risk-high");
+                desc.innerText = "Crucial churn risk indicators matched. Immediate retention outreach is recommended (e.g. contract upgrade discounts).";
+                circle.style.stroke = "var(--color-danger)";
+            }
+        }
+    </script>
+</body>
+</html>
